@@ -1,0 +1,78 @@
+# Configuration of the simulated production line.
+# Time unit: minutes of simulated time.
+
+seed: 42
+
+line:
+  name: line1
+  buffer_capacity: 10          # parts between two consecutive machines
+  initial_health_range: [0.4, 1.0]  # machines do not start all as new
+
+sampling:
+  scalar_interval: 1           # temperature and current, every minute
+  vibration_interval: 10       # one vibration snapshot every 10 minutes
+  vibration_fs: 4096           # sampling frequency of a snapshot [Hz]
+  vibration_samples: 2048      # samples per snapshot (0.5 s)
+
+# Health starts at 1.0; the machine fails when it reaches 0.
+# mean_life is the expected operating time to failure under nominal load.
+# unit_cv: variability of the life between units (each renewal installs a new unit)
+# path_cv: variability of the wear path within a unit
+# signal_unit_cv: variability between units of how strongly wear shows in the signals
+degradation:
+  unit_cv: 0.35
+  path_cv: 0.10
+  signal_unit_cv: 0.20
+
+machines:
+  - id: M1
+    cycle_time: 2.0            # mean processing time per part [min]
+    cycle_cv: 0.10
+    mean_life: 14400           # ~10 days of operation
+    shaft_hz: 25.0
+    fault_hz: 89.3             # characteristic defect frequency
+  - id: M2
+    cycle_time: 2.2
+    cycle_cv: 0.10
+    mean_life: 11520           # ~8 days: the bottleneck wears faster
+    shaft_hz: 30.0
+    fault_hz: 107.4
+  - id: M3
+    cycle_time: 1.9
+    cycle_cv: 0.10
+    mean_life: 17280           # ~12 days
+    shaft_hz: 20.0
+    fault_hz: 71.6
+
+signals:
+  load_range: [0.8, 1.2]       # load of each part relative to nominal (product mix)
+  ambient_temp: 22.0           # [degC]
+  load_temp_rise: 18.0         # extra temperature when running
+  wear_temp_rise: 25.0         # extra temperature at end of life
+  thermal_tau: 15.0            # thermal time constant [min]
+  temp_noise: 0.4
+  idle_current: 2.0            # [A]
+  load_current: 9.0
+  wear_current_gain: 0.35      # relative current increase at end of life
+  current_noise: 0.15
+  vib_shaft_amp: 1.0           # [m/s^2]
+  vib_fault_amp: 3.0           # amplitude of defect impulses at end of life
+  vib_resonance_hz: 1500.0
+  vib_noise: 0.25
+
+maintenance:
+  repair_time: 480             # corrective repair after a failure [min]
+  repair_time_cv: 0.25
+  preventive_time: 120         # planned intervention [min]
+  preventive_time_cv: 0.15
+
+costs:
+  corrective_repair: 4000.0    # parts and labour for a breakdown [EUR]
+  preventive_action: 800.0     # parts and labour for a planned action [EUR]
+  margin_per_part: 55.0        # contribution margin of one finished part [EUR]
+                               # (about 25 EUR per minute of bottleneck time)
+  scrap_part: 60.0             # part being processed when the machine fails [EUR]
+
+# Anomalies injected on purpose to test detection.
+# types: accelerated_wear | vibration_spikes | thermal_drift
+anomalies: []

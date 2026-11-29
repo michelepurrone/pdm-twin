@@ -1,0 +1,44 @@
+# Infrastructure of the platform: MQTT broker, time-series database, dashboards.
+# Start with:  docker compose up -d
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  influxdb:
+    image: influxdb:2.7
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: pdmtwin-admin
+      DOCKER_INFLUXDB_INIT_ORG: pdmtwin
+      DOCKER_INFLUXDB_INIT_BUCKET: line1
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: pdmtwin-dev-token   # local development only
+    volumes:
+      - influx-data:/var/lib/influxdb2
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: pdmtwin-admin
+      GF_RENDERING_SERVER_URL: http://renderer:8081/render
+      GF_RENDERING_CALLBACK_URL: http://grafana:3000/
+      GF_DATE_FORMATS_INTERVAL_HOUR: "DD/MM HH:mm"
+      GF_DATE_FORMATS_INTERVAL_DAY: "DD/MM"
+    depends_on: [influxdb, renderer]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  # Turns dashboards and panels into PNG images (used by tools/export_panels.py).
+  renderer:
+    image: grafana/grafana-image-renderer:latest
+
+volumes:
+  influx-data:
+  grafana-data:

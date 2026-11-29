@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: InfluxDB
+    type: influxdb
+    uid: influx-pdmtwin
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    jsonData:
+      version: Flux
+      organization: pdmtwin
+      defaultBucket: line1
+    secureJsonData:
+      token: pdmtwin-dev-token
